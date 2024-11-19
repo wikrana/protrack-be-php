@@ -1,0 +1,17 @@
+{
+    "name": "raven/php",
+    "autoload": {
+        "psr-4": {
+            "Raven\\Php\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "SkyRavenS1lver",
+            "email": "revandra.aryo.dwi.krisnandaru@mail.ugm.ac.id"
+        }
+    ],
+    "require": {
+        "firebase/php-jwt": "^6.10"
+    }
+}
