@@ -18,6 +18,9 @@ function handleProjectRoutes($method, $segments, $input): void
                 handleProjectProgressUpdate($id, $input);
             }
         }
+        else if ($method === 'POST' && $segments[1] === 'version-check') {
+            handleCheckVersion($input);
+        }
         else if ($method === 'DELETE' && $segments[1] === 'delete') {
             if (is_numeric($id)) {
                 handleProjectDelete($id);
@@ -56,6 +59,47 @@ function handleProjectRoutes($method, $segments, $input): void
         }
     }
     catch (Exception $e) {
+        http_response_code(400);
+        echo json_encode(["message" => $e->getMessage()]);
+    }
+}
+
+function handleCheckVersion($input):void
+{
+    try {
+        global $pdo;
+        $user = authenticateUser();
+        $result = [];
+        $dataFromBody1 = $input['id'];
+        $dataFromBody2 = $input['version'];
+        if (!$dataFromBody1 || !$dataFromBody2 || count($dataFromBody1) != count($dataFromBody2)){
+            handleGetAllProjects();
+            return;
+        }
+        $stmt = $pdo->query("SELECT id_project, COUNT(*) as version FROM project_logs GROUP BY id_project");
+        $datas = $stmt->fetchAll();
+        for ($i = 0; $i < count($datas);$i++){
+            $id = $datas[$i]['id_project'];
+            if (in_array($id, $dataFromBody1)){
+                $index = array_search($id, $dataFromBody1);
+                $total1 = $datas[$i]['version'];
+                $total2 = $dataFromBody2[$index];
+                $diff = $total1 - $total2;
+                if ($diff > 0){
+                    $result[] = ["prompt" => "GET $id $diff"];
+                }
+                unset($dataFromBody1[$index]);
+                unset($dataFromBody2[$index]);
+            }else{
+                $result[] = ["prompt" => "GET $id"];
+            }
+        }
+        foreach ($dataFromBody1 as $tempData){
+            $idDelete = $tempData;
+            $result[] = ["prompt" => "DELETE $idDelete"];
+        }
+        echo json_encode($result);
+    }catch (Exception $e) {
         http_response_code(400);
         echo json_encode(["message" => $e->getMessage()]);
     }
@@ -145,6 +189,13 @@ function handleAddDocument($id):void
         $dataCount = count($datas);
         $filepath = '/files/' . $id . '/document/';
         $file = $_FILES['document'];
+        // Ensure the file is a zip
+        $fileExtension = pathinfo($file['name'], PATHINFO_EXTENSION);
+        if (strtolower($fileExtension) !== 'pdf') {
+            http_response_code(400);
+            echo json_encode(["message" => "File harus berbentuk .pdf"]);
+            exit;
+        }
         if (!is_dir(__DIR__ . $filepath)) {
             mkdir(__DIR__ . $filepath, 0777, true);
         }
