@@ -65,7 +65,7 @@ function handleGetLogs(): void
         $logs = $stmt->fetchAll();
         // Decode JSON field 'link' for each log entry
         foreach ($logs as &$log) {
-            $log['link'] = isset($log['link']) ? json_decode($log['link'], true) : [];
+            $log['link'] = isset($log['link']) ? json_decode($log['link'], true) : null;
         }
         echo json_encode($logs);
     }catch (Exception $e){
@@ -91,7 +91,7 @@ function handleUpdateUser($userId, $input): void
         $stmt->execute([$userId]);
         $temp = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$temp) {
-            echo json_encode(["message" => "No user selected"]);
+            echo json_encode(["message" => "User tidak ditemukan!"]);
             return;
         }
         $userDatas = $temp;
@@ -233,7 +233,8 @@ function handleReadAllUsers(): void
             return;
         }
         // Fetch all users from the database
-        $stmt = $pdo->query("SELECT id, phone, name, email, isActivated FROM users WHERE JSON_SEARCH(role, 'one', 'admin') IS NULL");
+//        $stmt = $pdo->query("SELECT id, phone, name, email, isActivated FROM users WHERE JSON_SEARCH(role, 'one', 'admin') IS NULL");
+        $stmt = $pdo->query("SELECT id, phone, name, email, isActivated FROM users");
         $users = $stmt->fetchAll();
         echo json_encode($users);
     } catch (Exception $e) {

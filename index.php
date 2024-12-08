@@ -34,7 +34,7 @@ switch ($mainRoute) {
         break;
     case 'project':
         require_once 'project.php';
-        handleProjectRoutes($method, $segments);
+        handleProjectRoutes($method, $segments, $input);
         break;
 
     default:

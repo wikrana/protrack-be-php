@@ -51,7 +51,7 @@ function handleRegister($input): void
         $stmt->execute([$phone, $name, $hashedPassword, $email, json_encode(['user']), 1]);
         $aktivitas = "Akun $name dengan nomor HP $phone telah dibuat";
         $stmt = $pdo->prepare("INSERT INTO user_logs (tgl, jam, user, aktivitas, link) VALUES (?, ?, ?, ?, ?)");
-        $stmt->execute([getDateForLog(),getTimeForLog(), null, $aktivitas, null]);
+        $stmt->execute([getDateForLog(),getTimeForLog(), $user['name'], $aktivitas, null]);
         http_response_code(201);
         echo json_encode(["message" => "User registered successfully"]);
     } catch (PDOException $e) {
