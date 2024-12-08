@@ -72,8 +72,9 @@ function handleCheckVersion($input):void
         $result = [];
         $dataFromBody1 = $input['id'];
         $dataFromBody2 = $input['version'];
-        if (!$dataFromBody1 || !$dataFromBody2 || count($dataFromBody1) != count($dataFromBody2)){
-            handleGetAllProjects();
+        if (count($dataFromBody1) != count($dataFromBody2)){
+            http_response_code(400);
+            echo json_encode(["message" => "Data tidak sesuai!"]);
             return;
         }
         $stmt = $pdo->query("SELECT id_project, COUNT(*) as version FROM project_logs GROUP BY id_project");
@@ -86,17 +87,38 @@ function handleCheckVersion($input):void
                 $total2 = $dataFromBody2[$index];
                 $diff = $total1 - $total2;
                 if ($diff > 0){
-                    $result[] = ["prompt" => "GET $id $diff"];
+                    $projectData = [];
+                    $stmt = $pdo->query("SELECT * FROM project_logs WHERE id_project = $id ORDER BY id DESC LIMIT $diff");
+                    $logs = $stmt->fetchAll();
+                    $projectData["version"] = $total1;
+                    foreach ($logs as $value){
+                        if ($value['type'] == 1){
+                            $temporaryData = json_decode($value['link']);
+                            foreach ($temporaryData as $key => $newValue) {
+                                $projectData[$key] = $newValue[1];
+                            }
+                        }
+                    }
+//                    $result[] = ["prompt" => $prompt, "difference" => $diff, "data" => $projectData, "logs" => array_reverse($logs)];
+                    $result[] = ["prompt" => "UPDATE", "id" => $id, "difference" => $diff, "data" => $projectData ];
                 }
                 unset($dataFromBody1[$index]);
                 unset($dataFromBody2[$index]);
             }else{
-                $result[] = ["prompt" => "GET $id"];
+                $diff = $datas[$i]['version'];
+                $stmt = $pdo->query("SELECT * FROM projects WHERE id = $id");
+                $projectData = $stmt->fetchAll();
+                $projectData = $projectData[0];
+                $projectData["version"] = $diff;
+//                $stmt = $pdo->query("SELECT * FROM project_logs WHERE id_project = $id");
+//                $logs = $stmt->fetchAll();
+//                $result[] = ["prompt" => "INSERT", "difference" => $diff, "data" => $projectData, "logs" => array_reverse($logs)];
+                $result[] = ["prompt" => "INSERT", "difference" => $diff, "data" => $projectData];
             }
         }
         foreach ($dataFromBody1 as $tempData){
             $idDelete = $tempData;
-            $result[] = ["prompt" => "DELETE $idDelete"];
+            $result[] = ["prompt" => "DELETE","difference"=>0, "id"=> $idDelete];
         }
         echo json_encode($result);
     }catch (Exception $e) {
@@ -134,7 +156,7 @@ function handleDeleteDocument($id):void
             }
             $stmt = $pdo->query("DELETE FROM project_files where id = $id");
             $stmt->execute();
-            makeLogProject([$tmp['id_project'], getDateForLog(),getTimeForLog(),$user['name'], "MENGHAPUS Dokumen: $name", null]);
+            makeLogProject([2, $tmp['id_project'], getDateForLog(),getTimeForLog(),$user['name'], "MENGHAPUS Dokumen: $name", null]);
             echo json_encode(["message" => "Berhasil Menghapus Dokumen"]);
         }
         else{
@@ -224,7 +246,7 @@ function handleAddDocument($id):void
             $stmtUpdate = $pdo->prepare("UPDATE project_files SET file_name = '$file_name', path = '$path' 
                      WHERE id = $ids AND id_project = $id");
             $stmtUpdate->execute();
-            makeLogProject([$id, getDateForLog(),getTimeForLog(),$user['name'], "MEMPERBAHARUI Dokumen: $docName", null]);
+            makeLogProject([2, $id, getDateForLog(),getTimeForLog(),$user['name'], "MEMPERBAHARUI Dokumen: $docName", null]);
             echo json_encode(["message" => "Berhasil Memperbaharui Dokumen"]);
         }
         else{
@@ -238,7 +260,7 @@ function handleAddDocument($id):void
             $stmtInsert = $pdo->prepare("INSERT into project_files (id_project, file_name, document_name, path)
                     VALUES ($id, '$file_name', '$docName', '$path')");
             $stmtInsert->execute();
-            makeLogProject([$id, getDateForLog(),getTimeForLog(),$user['name'], "MENAMBAH Dokumen: $docName", null]);
+            makeLogProject([2, $id, getDateForLog(),getTimeForLog(),$user['name'], "MENAMBAH Dokumen: $docName", null]);
             echo json_encode(["message" => "Berhasil Menambah Dokumen"]);
         }
     }catch (Exception $e) {
@@ -321,7 +343,7 @@ function handleProjectProgressUpdate($id, $input):void
         $stmt = $pdo->prepare("UPDATE projects SET " . implode(", ", $updateFields) . " WHERE id = ?");
         $stmt->execute($params);
         $name = $temp['project_name'];
-        makeLogProject([$id, getDateForLog(),getTimeForLog(),$user['name'], "MEMPERBARUI Progress Project: $name", json_encode($linkData)]);
+        makeLogProject([1, $id, getDateForLog(),getTimeForLog(),$user['name'], "MEMPERBARUI Progress Project: $name", json_encode($linkData)]);
         echo json_encode(["message" => "Progress project berhasil diupdate"]);
     }catch (Exception $e) {
         http_response_code(400);
@@ -423,7 +445,7 @@ function handleProjectUpdate($id): void
         $stmt = $pdo->prepare("UPDATE projects SET " . implode(", ", $updateFields) . " WHERE id = ?");
         $stmt->execute($params);
         $name = $temp['project_name'];
-        makeLogProject([$id, getDateForLog(),getTimeForLog(),$user['name'], "MEMPERBARUI Project: $name", json_encode($linkData)]);
+        makeLogProject([1, $id, getDateForLog(),getTimeForLog(),$user['name'], "MEMPERBARUI Project: $name", json_encode($linkData)]);
         // Success response
         echo json_encode([
             "message" => "Project berhasil diupdate"
@@ -474,22 +496,23 @@ function handleProjectCreate(): void
         uploadFromZip($file1, $uploadDirAoi, 'aoi.zip');
         uploadFromZip($file2, $uploadDirGPS, 'gps.zip');
         $name = $_POST['project_name'];
-        makeLogProject([$lastInsertId, getDateForLog(),getTimeForLog(),$user['name'], "MEMBUAT Project: $name", null]);
+        makeLogProject([1, $lastInsertId, getDateForLog(),getTimeForLog(),$user['name'], "MEMBUAT Project: $name", null]);
         // Success response
         echo json_encode([
             "message" => "Project berhasil ditambahkan"
         ]);
     }
     catch (Exception $e) {
-    http_response_code(400);
-    echo json_encode(["message" => $e->getMessage()]);
+        http_response_code(400);
+        echo json_encode(["message" => $e->getMessage()]);
     }
 }
 function makeLogProject($logDatas): void
 {
     try {
         global $pdo;
-        $stmt = $pdo->prepare("INSERT INTO project_logs (id_project, tgl, jam, user, aktivitas, link) VALUES (?, ?, ?, ?, ?, ?)");
+        $stmt = $pdo->prepare("INSERT INTO project_logs (type, id_project, tgl, jam, user, aktivitas, link) 
+                VALUES (?, ?, ?, ?, ?, ?, ?)");
         $stmt->execute($logDatas);
     }catch (Exception $e){
         http_response_code(400);
