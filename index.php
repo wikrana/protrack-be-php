@@ -32,8 +32,23 @@ switch ($mainRoute) {
         require_once 'accountMiddleware.php';
         handleDecodeToken();
         break;
+    case 'project':
+        require_once 'project.php';
+        handleProjectRoutes($method, $segments);
+        break;
 
     default:
-        http_response_code(404);
-        echo json_encode(["error" => "Endpoint not found: $requestUri"]);
+        if ($mainRoute == ""){
+            try {
+                echo json_encode(["Message" => "Connected!"]);
+            }catch (PDOException $e) {
+                http_response_code(500);
+                echo json_encode(["message" => $e->getMessage()]);
+            }
+            break;
+        }
+        else{
+            http_response_code(404);
+            echo json_encode(["message" => "Endpoint not found: $requestUri"]);
+        }
 }
