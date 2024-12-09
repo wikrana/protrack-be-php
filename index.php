@@ -40,15 +40,15 @@ switch ($mainRoute) {
     default:
         if ($mainRoute == ""){
             try {
-                echo json_encode(["Message" => "Connected!"]);
+                echo json_encode(["Message" => "Connected!", "data"=>null]);
             }catch (PDOException $e) {
                 http_response_code(500);
-                echo json_encode(["message" => $e->getMessage()]);
+                echo json_encode(["message" => $e->getMessage(), "data"=>null]);
             }
             break;
         }
         else{
             http_response_code(404);
-            echo json_encode(["message" => "Endpoint not found: $requestUri"]);
+            echo json_encode(["message" => "Endpoint not found: $requestUri", "data"=>null]);
         }
 }

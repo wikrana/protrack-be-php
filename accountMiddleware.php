@@ -14,7 +14,7 @@ function handleDecodeToken(): void
     $headers = apache_request_headers();
     if (!isset($headers['Authorization'])) {
         http_response_code(404);
-        echo json_encode(["error" => "Authorization header not found"]);
+        echo json_encode(["message" => "Authorization header not found", "data"=>null]);
         exit;
     }
     // Extract the JWT token from the Authorization header
@@ -32,14 +32,14 @@ function handleDecodeToken(): void
 
         if (!$user) {
             http_response_code(404);
-            echo json_encode(["error" => "User not found or inactive"]);
+            echo json_encode(["message" => "User not found or inactive", "data"=>null]);
             exit;
         }
         $user['role'] = json_decode($user['role'], true);
         echo json_encode($user);
     } catch (Exception $e) {
         http_response_code(404);
-        echo json_encode(["error" => "Invalid token: " . $e->getMessage()]);
+        echo json_encode(["message" => "Invalid token: " . $e->getMessage(), "data"=>null]);
         exit;
     }
 }
@@ -50,7 +50,7 @@ function authenticateUser() {
     $headers = apache_request_headers();
     if (!isset($headers['Authorization'])) {
         http_response_code(404);
-        echo json_encode(["error" => "Authorization header not found"]);
+        echo json_encode(["message" => "Authorization header not found", "data"=>null]);
         exit;
     }
 
@@ -70,7 +70,7 @@ function authenticateUser() {
 
         if (!$user) {
             http_response_code(404);
-            echo json_encode(["error" => "User not found or inactive"]);
+            echo json_encode(["message" => "User not found or inactive", "data"=>null]);
             exit;
         }
 
@@ -78,7 +78,7 @@ function authenticateUser() {
         return $user;
     } catch (Exception $e) {
         http_response_code(404);
-        echo json_encode(["error" => "Invalid token: " . $e->getMessage()]);
+        echo json_encode(["message" => "Invalid token: " . $e->getMessage(), "data"=>null]);
         exit;
     }
 }

@@ -12,53 +12,12 @@ function handleAuthRoutes($method, $segments, $input): void
         case 'POST login':
             handleLogin($input);
             break;
-        case 'POST register':
-            handleRegister($input);
-            break;
         default:
             http_response_code(404);
-            echo json_encode(["message" => "Auth endpoint not found"]);
+            echo json_encode(["message" => "Auth endpoint not found", "data"=>null]);
     }
 }
 
-// Handle Registration
-function handleRegister($input): void
-{
-    global $pdo;
-    require_once 'logHelper.php';
-    $user = authenticateUser();
-    // Check if the user has the "admin" role
-    if (!isAdmin($user)) {
-        http_response_code(401);
-        echo json_encode(["message" => "Access denied: Admin role required"]);
-        return;
-    }
-    $phone = $input['phone'] ?? null;
-    $name = $input['name'] ?? null;
-    $password = $input['password'] ?? null;
-    $email = $input['email'] ?? null;
-
-    if (!$phone || !$name || !$password) {
-        http_response_code(400);
-        echo json_encode(["message" => "All fields are required"]);
-        return;
-    }
-
-    $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
-
-    try {
-        $stmt = $pdo->prepare("INSERT INTO users (phone, name, password, email, role, isActivated) VALUES (?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$phone, $name, $hashedPassword, $email, json_encode(['user']), 1]);
-        $aktivitas = "Akun $name dengan nomor HP $phone telah dibuat";
-        $stmt = $pdo->prepare("INSERT INTO user_logs (tgl, jam, user, aktivitas, link) VALUES (?, ?, ?, ?, ?)");
-        $stmt->execute([getDateForLog(),getTimeForLog(), $user['name'], $aktivitas, null]);
-        http_response_code(201);
-        echo json_encode(["message" => "User registered successfully"]);
-    } catch (PDOException $e) {
-        http_response_code(400);
-        echo json_encode(["message" => "Registration failed: " . $e->getMessage()]);
-    }
-}
 // Handle Login
 function handleLogin($input): void
 {
@@ -70,13 +29,13 @@ function handleLogin($input): void
 
         if (!$phone || !$password) {
             http_response_code(400);
-            echo json_encode(["message" => "Phone and password are required"]);
+            echo json_encode(["message" => "Phone and password are required", "data"=>null]);
             return;
         }
 
         $stmt = $pdo->prepare("SELECT * FROM users WHERE phone = ?");
         $stmt->execute([$phone]);
-        $user = $stmt->fetch();
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($user && password_verify($password, $user['password'])) {
             $payload = [
@@ -84,16 +43,16 @@ function handleLogin($input): void
             ];
 
             $jwt = JWT::encode($payload, $secretKey, 'HS256');
-            echo json_encode(["token" => $jwt]);
+            echo json_encode(["message"=>"Login Success", "data" =>["token" => $jwt]]);
         } else {
             http_response_code(401);
-            echo json_encode(["message" => "Invalid credentials"]);
+            echo json_encode(["message" => "Invalid credentials", "data"=>null]);
         }
     }
     catch (PDOException $e) {
-    http_response_code(400);
-    echo json_encode(["message" => "Login failed: " . $e->getMessage()]);
-}
+        http_response_code(400);
+        echo json_encode(["message" => "Login failed: " . $e->getMessage(), "data"=>null]);
+    }
 }
 
 
