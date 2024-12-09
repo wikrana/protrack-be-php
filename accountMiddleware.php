@@ -13,8 +13,8 @@ function handleDecodeToken(): void
     // Get the Authorization header
     $headers = apache_request_headers();
     if (!isset($headers['Authorization'])) {
-        http_response_code(404);
-        echo json_encode(["message" => "Authorization header not found", "data"=>null]);
+        http_response_code(400);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => "Authorization header not found"]]);
         exit;
     }
     // Extract the JWT token from the Authorization header
@@ -32,14 +32,14 @@ function handleDecodeToken(): void
 
         if (!$user) {
             http_response_code(404);
-            echo json_encode(["message" => "User not found or inactive", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 404,"message" => "User not found or inactive"]]);
             exit;
         }
         $user['role'] = json_decode($user['role'], true);
         echo json_encode($user);
     } catch (Exception $e) {
-        http_response_code(404);
-        echo json_encode(["message" => "Invalid token: " . $e->getMessage(), "data"=>null]);
+        http_response_code(400);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => "Invalid token: " . $e->getMessage()]]);
         exit;
     }
 }
@@ -49,8 +49,8 @@ function authenticateUser() {
     // Get the Authorization header
     $headers = apache_request_headers();
     if (!isset($headers['Authorization'])) {
-        http_response_code(404);
-        echo json_encode(["message" => "Authorization header not found", "data"=>null]);
+        http_response_code(400);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => "Authorization header not found"]]);
         exit;
     }
 
@@ -70,15 +70,15 @@ function authenticateUser() {
 
         if (!$user) {
             http_response_code(404);
-            echo json_encode(["message" => "User not found or inactive", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 404,"message" => "User not found or inactive"]]);
             exit;
         }
 
         // Return the user data
         return $user;
     } catch (Exception $e) {
-        http_response_code(404);
-        echo json_encode(["message" => "Invalid token: " . $e->getMessage(), "data"=>null]);
+        http_response_code(400);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => "Invalid token: " . $e->getMessage()]]);
         exit;
     }
 }

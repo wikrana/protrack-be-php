@@ -14,7 +14,7 @@ function handleAuthRoutes($method, $segments, $input): void
             break;
         default:
             http_response_code(404);
-            echo json_encode(["message" => "Auth endpoint not found", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 404,"message" => "Auth endpoint not found"]]);
     }
 }
 
@@ -29,7 +29,7 @@ function handleLogin($input): void
 
         if (!$phone || !$password) {
             http_response_code(400);
-            echo json_encode(["message" => "Phone and password are required", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "Phone and password are required"]]);
             return;
         }
 
@@ -43,15 +43,15 @@ function handleLogin($input): void
             ];
 
             $jwt = JWT::encode($payload, $secretKey, 'HS256');
-            echo json_encode(["message"=>"Login Success", "data" =>["token" => $jwt]]);
+            echo json_encode(["meta"=> ["code"=> 200,"message" => "Login Success"],  "data" =>["token" => $jwt]]);
         } else {
             http_response_code(401);
-            echo json_encode(["message" => "Invalid credentials", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 401,"message" => "Invalid credentials"]]);
         }
     }
     catch (PDOException $e) {
         http_response_code(400);
-        echo json_encode(["message" => "Login failed: " . $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => "Login failed: " . $e->getMessage()]]);
     }
 }
 

@@ -11,6 +11,8 @@ $requestUri = rtrim($requestUri, '/');
 // Split the request URI to get the first segment (e.g., /auth/login -> ["auth", "login"])
 $segments = explode('/', trim($requestUri, '/'));
 
+array_shift($segments);
+
 // Determine the main route (e.g., "auth" or "users")
 $mainRoute = $segments[0] ?? '';
 
@@ -40,15 +42,15 @@ switch ($mainRoute) {
     default:
         if ($mainRoute == ""){
             try {
-                echo json_encode(["Message" => "Connected!", "data"=>null]);
+                echo json_encode(["meta"=> ["code"=> 200,"message" => "Connected!"]]);
             }catch (PDOException $e) {
                 http_response_code(500);
-                echo json_encode(["message" => $e->getMessage(), "data"=>null]);
+                echo json_encode(["meta"=> ["code"=> 500,"message" => $e->getMessage()]]);
             }
             break;
         }
         else{
             http_response_code(404);
-            echo json_encode(["message" => "Endpoint not found: $requestUri", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 404,"message" => "Endpoint not found: $requestUri"]]);
         }
 }

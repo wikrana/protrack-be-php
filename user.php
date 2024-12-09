@@ -45,7 +45,7 @@ function handleUserRoutes($method, $segments, $input): void
                 break;
             default:
                 http_response_code(404);
-                echo json_encode(["message" => "User endpoint not found", "data"=>null]);
+                echo json_encode(["meta"=> ["code"=> 404,"message" => "User endpoint not found"]]);
         }
     }
 
@@ -60,7 +60,7 @@ function handleRegister($input): void
     // Check if the user has the "admin" role
     if (!isAdmin($user)) {
         http_response_code(401);
-        echo json_encode(["message" => "Access denied: Admin role required", "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 401,"message" => "Access denied: Admin role required"]]);
         return;
     }
     $phone = $input['phone'] ?? null;
@@ -70,7 +70,7 @@ function handleRegister($input): void
 
     if (!$phone || !$name || !$password) {
         http_response_code(400);
-        echo json_encode(["message" => "All fields are required", "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => "All fields are required"]]);
         return;
     }
 
@@ -82,11 +82,11 @@ function handleRegister($input): void
         $aktivitas = "Akun $name dengan nomor HP $phone telah dibuat";
         $stmt = $pdo->prepare("INSERT INTO user_logs (tgl, jam, user, aktivitas, link) VALUES (?, ?, ?, ?, ?)");
         $stmt->execute([getDateForLog(),getTimeForLog(), $user['name'], $aktivitas, null]);
-        http_response_code(201);
-        echo json_encode(["message" => "User registered successfully", "data"=>null]);
+        http_response_code(200);
+        echo json_encode(["meta"=> ["code"=> 200,"message" => "User registered successfully"]]);
     } catch (PDOException $e) {
         http_response_code(400);
-        echo json_encode(["message" => "Registration failed: " . $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -98,7 +98,7 @@ function handleGetLogs(): void
         // Check if the user has the "admin" role
         if (!isAdmin($user)) {
             http_response_code(401);
-            echo json_encode(["message" => "Access denied: Admin role required", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 401,"message" => "Access denied: Admin role required"]]);
             return;
         }
         $stmt = $pdo->query("SELECT * FROM user_logs");
@@ -107,10 +107,10 @@ function handleGetLogs(): void
         foreach ($logs as &$log) {
             $log['link'] = isset($log['link']) ? json_decode($log['link'], true) : null;
         }
-        echo json_encode(["message"=> "success", "data"=>$logs]);
+        echo json_encode(["meta"=> ["code"=> 200,"message" => "success"], "data"=>$logs]);
     }catch (Exception $e){
-        http_response_code(500);
-        echo json_encode(['message' => $e->getMessage(), "data"=>null]);
+        http_response_code(400);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -124,14 +124,14 @@ function handleUpdateUser($userId, $input): void
         // Check if the user has the "admin" role
         if (!isAdmin($user)) {
             http_response_code(401);
-            echo json_encode(["message" => "Access denied: Admin role required", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 401,"message" => "Access denied: Admin role required"]]);
             return;
         }
         $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
         $stmt->execute([$userId]);
         $temp = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$temp) {
-            echo json_encode(["message" => "User tidak ditemukan!", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "User tidak ditemukan!"]]);
             return;
         }
         $userDatas = $temp;
@@ -152,7 +152,7 @@ function handleUpdateUser($userId, $input): void
 
         if (empty($updateFields)) {
             http_response_code(400);
-            echo json_encode(["message" => "No fields to update", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "No fields to update"]]);
             return;
         }
         $params[] = $userId;
@@ -161,10 +161,10 @@ function handleUpdateUser($userId, $input): void
         $name = $userDatas['name'];
         $logDatas = [getDateForLog(), getTimeForLog(), $user['name'], "MEMPERBARUI Akun: $name", json_encode($linkData)];
         makeLogUser($logDatas);
-        echo json_encode(["message" => "User updated successfully", "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 200,"message" => "User updated successfully"]]);
     }catch (Exception $e){
-        http_response_code(500);
-        echo json_encode(['message' => $e->getMessage(), "data"=>null]);
+        http_response_code(400);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -175,8 +175,8 @@ function makeLogUser($logDatas): void
         $stmt = $pdo->prepare("INSERT INTO user_logs (tgl, jam, user, aktivitas, link) VALUES (?, ?, ?, ?, ?)");
         $stmt->execute($logDatas);
     }catch (Exception $e){
-        http_response_code(500);
-        echo json_encode(['message' => $e->getMessage(), "data"=>null]);
+        http_response_code(400);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -188,7 +188,7 @@ function handleDeleteUser($userId): void
         $user = authenticateUser();
         if (!isAdmin($user)) {
             http_response_code(401);
-            echo json_encode(["message" => "Access denied: Admin role required", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 401,"message" => "Access denied: Admin role required"]]);
             return;
         }
         $stmt = $pdo->prepare("SELECT name FROM users WHERE id = ?");
@@ -199,15 +199,16 @@ function handleDeleteUser($userId): void
         $stmt->execute([$userId]);
         makeLogUser([getDateForLog(),getTimeForLog(), $user['name'], "MENGHAPUS Akun: $name", null]);
         if ($stmt->rowCount() > 0) {
-            echo json_encode(["message" => "User deleted successfully", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 200,"message" => "User deleted successfully"]]);
         } else {
-            http_response_code(404);
-            echo json_encode(["message" => "User not found", "data"=>null]);
+            http_response_code(400);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "User not found"]]);
         }
     }
     catch (Exception $e){
-        http_response_code(500);
-        echo json_encode(['message' => $e->getMessage(), "data"=>null]);
+        http_response_code(400);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
+
     }
 }
 function handleActivateUser($userId): void
@@ -218,22 +219,22 @@ function handleActivateUser($userId): void
         $user = authenticateUser();
         if (!isAdmin($user)) {
             http_response_code(401);
-            echo json_encode(["message" => "Access denied: Admin role required", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 401,"message" => "Access denied: Admin role required"]]);
             return;
         }
         $stmt = $pdo->prepare("UPDATE users SET isActivated = 1 WHERE id = ?");
         $stmt->execute([$userId]);
 
         if ($stmt->rowCount() > 0) {
-            echo json_encode(["message" => "User activated successfully", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 200,"message" => "User activated successfully"]]);
         } else {
-            http_response_code(404);
-            echo json_encode(["message" => "User not found", "data"=>null]);
+            http_response_code(400);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "User not found"]]);
         }
     }
     catch (Exception $e){
-        http_response_code(500);
-        echo json_encode(['message' => $e->getMessage(), "data"=>null]);
+        http_response_code(400);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 function handleDeactivateUser($userId): void
@@ -246,22 +247,22 @@ function handleDeactivateUser($userId): void
         // Check if the user has the "admin" role
         if (!isAdmin($user)) {
             http_response_code(401);
-            echo json_encode(["message" => "Access denied: Admin role required", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 401,"message" => "Access denied: Admin role required"]]);
             return;
         }
         $stmt = $pdo->prepare("UPDATE users SET isActivated = 0 WHERE id = ?");
         $stmt->execute([$userId]);
 
         if ($stmt->rowCount() > 0) {
-            echo json_encode(["message" => "User deactivated successfully", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 200,"message" => "User deactivated successfully"]]);
         } else {
-            http_response_code(404);
-            echo json_encode(["message" => "User not found", "data"=>null]);
+            http_response_code(400);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "User not found"]]);
         }
     }
     catch (Exception $e){
-        http_response_code(500);
-        echo json_encode(['message' => $e->getMessage(), "data"=>null]);
+        http_response_code(400);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 function handleReadAllUsers(): void
@@ -272,16 +273,16 @@ function handleReadAllUsers(): void
         // Check if the user has the "admin" role
         if (!isAdmin($user)) {
             http_response_code(401);
-            echo json_encode(["message" => "Access denied: Admin role required", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 401,"message" => "Access denied: Admin role required"]]);
             return;
         }
         // Fetch all users from the database
 //        $stmt = $pdo->query("SELECT id, phone, name, email, isActivated FROM users WHERE JSON_SEARCH(role, 'one', 'admin') IS NULL");
         $stmt = $pdo->query("SELECT id, phone, name, email, isActivated FROM users");
         $users = $stmt->fetchAll();
-        echo json_encode(["message"=>"success", "data"=>$users]);
+        echo json_encode(["meta"=> ["code"=> 200,"message"=>"success"], "data"=>$users]);
     } catch (Exception $e) {
-        http_response_code(404);
-        echo json_encode(["message" => "Invalid token: " . $e->getMessage(), "data"=>null]);
+        http_response_code(400);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => "Invalid token: " . $e->getMessage()]]);
     }
 }

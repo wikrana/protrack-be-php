@@ -54,12 +54,12 @@ function handleProjectRoutes($method, $segments, $input): void
         }
         else {
             http_response_code(404);
-            echo json_encode(["message" => "Route not found", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 404,"message" => "Route not found"]]);
         }
     }
     catch (Exception $e) {
         http_response_code(400);
-        echo json_encode(["message" => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -73,7 +73,7 @@ function handleCheckVersion($input):void
         $dataFromBody2 = $input['version'];
         if (count($dataFromBody1) != count($dataFromBody2)){
             http_response_code(400);
-            echo json_encode(["message" => "Data tidak sesuai!", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "Data tidak sesuai!"]]);
             return;
         }
         $stmt = $pdo->query("SELECT id_project, COUNT(*) as version FROM project_logs GROUP BY id_project");
@@ -119,10 +119,11 @@ function handleCheckVersion($input):void
             $idDelete = $tempData;
             $result[] = ["prompt" => "DELETE","difference"=>0, "id"=> $idDelete, "data" => null];
         }
-        echo json_encode(["message"=>"success", "data"=>$result]);
+        echo json_encode(["meta"=> ["code"=> 200,"message"=>"success"], "data"=>$result]);
+
     }catch (Exception $e) {
         http_response_code(400);
-        echo json_encode(["message" => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -134,14 +135,14 @@ function handleDeleteDocument($id):void
         $user = authenticateUser();
         if (!isAdmin($user)) {
             http_response_code(401);
-            echo json_encode(["message" => "Access denied: Admin role required", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 401,"message" => "Access denied: Admin role required"]]);
             return;
         }
         $stmt = $pdo->query("SELECT id, id_project, document_name, path FROM project_files where id = $id");
         $tmp = $stmt->fetchAll();
         if (!$tmp){
             http_response_code(400);
-            echo json_encode(["message" => "Dokumen tidak ditemukan", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "Dokumen tidak ditemukan"]]);
             return;
         }
         $tmp = $tmp[0];
@@ -150,21 +151,21 @@ function handleDeleteDocument($id):void
         if (file_exists($path)){
             if (!unlink($path)) {
                 http_response_code(400);
-                echo json_encode(["message" => "Failed to delete the existing file", "data"=>null]);
+                echo json_encode(["meta"=> ["code"=> 400,"message" => "Failed to delete the existing file"]]);
                 return;
             }
             $stmt = $pdo->query("DELETE FROM project_files where id = $id");
             $stmt->execute();
             makeLogProject([2, $tmp['id_project'], getDateForLog(),getTimeForLog(),$user['name'], "MENGHAPUS Dokumen: $name", null]);
-            echo json_encode(["message" => "Berhasil Menghapus Dokumen", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 200,"message" => "Berhasil Menghapus Dokumen"]]);
         }
         else{
             http_response_code(400);
-            echo json_encode(["message" => "Dokumen tidak ditemukan", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "Dokumen tidak ditemukan"]]);
         }
     }catch (Exception $e) {
         http_response_code(400);
-        echo json_encode(["message" => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -178,10 +179,10 @@ function handleGetDocuments($id):void
         for ($i = 0; $i < count($datas); $i++) {
             $datas[$i]['path'] = "https://gspi-protrack.my.id/api" . $datas[$i]['path'];
         }
-        echo json_encode(["message"=> "success", "data"=>$datas]);
+        echo json_encode(["meta"=> ["code"=> 200,"message"=> "success"], "data"=>$datas]);
     }catch (Exception $e) {
         http_response_code(400);
-        echo json_encode(["message" => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -193,7 +194,7 @@ function handleAddDocument($id):void
         $user = authenticateUser();
         if (!isAdmin($user)) {
             http_response_code(401);
-            echo json_encode(["message" => "Access denied: Admin role required", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 401,"message" => "Access denied: Admin role required"]]);
             return;
         }
         // Check if files are uploaded
@@ -201,7 +202,7 @@ function handleAddDocument($id):void
             !isset($_POST['document_name'])
         ) {
             http_response_code(400);
-            echo json_encode(["message" => "Data yang dikirimkan tidak lengkap!", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "Data yang dikirimkan tidak lengkap!"]]);
             return;
         }
         $docName = $_POST['document_name'];
@@ -214,7 +215,7 @@ function handleAddDocument($id):void
         $fileExtension = pathinfo($file['name'], PATHINFO_EXTENSION);
         if (strtolower($fileExtension) !== 'pdf') {
             http_response_code(400);
-            echo json_encode(["message" => "File harus berbentuk .pdf", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "File harus berbentuk .pdf"]]);
             exit;
         }
         if (!is_dir(__DIR__ . $filepath)) {
@@ -223,48 +224,47 @@ function handleAddDocument($id):void
         $file_name = $file['name'];
         if ($file["error"] !== UPLOAD_ERR_OK) {
             http_response_code(400);
-            echo json_encode(["message" => "Error upload file!: " . $file_name, "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "Error upload file!: " . $file_name]]);
             return;
         }
         if ($dataCount > 0){
             $ids = $datas[0]['id'];
             if (file_exists(__DIR__ . $datas[0]['path'])){
                 if (!unlink(__DIR__ . $datas[0]['path'])) {
-                    http_response_code(400);
-                    echo json_encode(["message" => "Failed to delete the existing file.", "data"=>null]);
-                    return;
+//                    http_response_code(400);
+//                    echo json_encode(["meta"=> ["code"=> 400,"message" => "Failed to delete the existing file"]]);
                 }
             }
             $path = $filepath . $file_name;
             $filePathName = __DIR__ . $path;
             if (!move_uploaded_file($file['tmp_name'], $filePathName)) {
                 http_response_code(400);
-                echo json_encode(["message" => "Gagal menyimpan dokumen", "data"=>null]);
+                echo json_encode(["meta"=> ["code"=> 400,"message" => "Gagal menyimpan dokumen"]]);
                 return;
             }
             $stmtUpdate = $pdo->prepare("UPDATE project_files SET file_name = '$file_name', path = '$path' 
                      WHERE id = $ids AND id_project = $id");
             $stmtUpdate->execute();
             makeLogProject([2, $id, getDateForLog(),getTimeForLog(),$user['name'], "MEMPERBAHARUI Dokumen: $docName", null]);
-            echo json_encode(["message" => "Berhasil Memperbaharui Dokumen", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 200,"message" => "Berhasil Memperbaharui Dokumen"]]);
         }
         else{
             $path = $filepath . $file_name;
             $filePathName = __DIR__ . $path;
             if (!move_uploaded_file($file['tmp_name'], $filePathName)) {
                 http_response_code(400);
-                echo json_encode(["message" => "Gagal menyimpan dokumen", "data"=>null]);
+                echo json_encode(["meta"=> ["code"=> 400,"message" => "Gagal menyimpan dokumen"]]);
                 return;
             }
             $stmtInsert = $pdo->prepare("INSERT into project_files (id_project, file_name, document_name, path)
                     VALUES ($id, '$file_name', '$docName', '$path')");
             $stmtInsert->execute();
             makeLogProject([2, $id, getDateForLog(),getTimeForLog(),$user['name'], "MENAMBAH Dokumen: $docName", null]);
-            echo json_encode(["message" => "Berhasil Menambah Dokumen", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 200,"message" => "Berhasil Menambah Dokumen"]]);
         }
     }catch (Exception $e) {
         http_response_code(400);
-        echo json_encode(["message" => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -275,10 +275,10 @@ function handleGetOneProjects($id):void
         $user = authenticateUser();
         $stmt = $pdo->query("SELECT * FROM projects where id = $id");
         $datas = $stmt->fetchAll();
-        echo json_encode(["message" => "success", "data"=>$datas[0] ?? null]);
+        echo json_encode(["meta"=> ["code"=> 200,"message" => "success"], "data"=>$datas[0] ?? null]);
     }catch (Exception $e) {
         http_response_code(400);
-        echo json_encode(["message" => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -289,10 +289,10 @@ function handleGetAllProjects(): void
         $user = authenticateUser();
         $stmt = $pdo->query("SELECT * FROM projects");
         $datas = $stmt->fetchAll();
-        echo json_encode(["message"=> "success", "data"=>$datas ?? []]);
+        echo json_encode(["meta"=> ["code"=> 200,"message" => "success"], "data"=>$datas ?? []]);
     }catch (Exception $e) {
         http_response_code(400);
-        echo json_encode(["message" => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -306,10 +306,10 @@ function handleGetProjectLogs($id):void
         for($i = 0; $i < count($datas); $i++){
             $datas[$i]['link'] = json_decode($datas[$i]['link']);
         }
-        echo json_encode(["message"=> "success", "data"=>$datas]);
+        echo json_encode(["meta"=> ["code"=> 200,"message" => "success"], "data"=>$datas ?? []]);
     }catch (Exception $e) {
         http_response_code(400);
-        echo json_encode(["message" => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -323,7 +323,8 @@ function handleProjectProgressUpdate($id, $input):void
         $stmt->execute([$id]);
         $temp = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$temp) {
-            echo json_encode(["message" => "Project tidak ditemukan!", "data"=>null]);
+            http_response_code(400);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "Project tidak ditemukan!"]]);
             return;
         }
         $linkData = [];
@@ -338,7 +339,7 @@ function handleProjectProgressUpdate($id, $input):void
         }
         if (empty($updateFields)) {
             http_response_code(400);
-            echo json_encode(["message" => "No fields to update", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "No fields to update"]]);
             return;
         }
         $params[] = $id;
@@ -346,10 +347,10 @@ function handleProjectProgressUpdate($id, $input):void
         $stmt->execute($params);
         $name = $temp['project_name'];
         makeLogProject([1, $id, getDateForLog(),getTimeForLog(),$user['name'], "MEMPERBARUI Progress Project: $name", json_encode($linkData)]);
-        echo json_encode(["message" => "Progress project berhasil diupdate", "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 200, "message" => "Progress project berhasil diupdate"]]);
     }catch (Exception $e) {
         http_response_code(400);
-        echo json_encode(["message" => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -362,16 +363,16 @@ function handleProjectDelete($id):void
         // Check if the user has the "admin" role
         if (!isAdmin($user)) {
             http_response_code(401);
-            echo json_encode(["message" => "Access denied: Admin role required", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 401,"message" => "Access denied: Admin role required"]]);
             return;
         }
         $stmt = $pdo->prepare("DELETE FROM projects WHERE id = ?");
         $stmt->execute([$id]);
-        echo json_encode(["message" => "Project Berhasil terhapus", "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 200,"message" => "Project Berhasil terhapus"]]);
     }
     catch (Exception $e) {
         http_response_code(400);
-        echo json_encode(["message" => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -386,14 +387,15 @@ function handleProjectUpdate($id): void
         // Check if the user has the "admin" role
         if (!isAdmin($user)) {
             http_response_code(401);
-            echo json_encode(["message" => "Access denied: Admin role required", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 401,"message" => "Access denied: Admin role required"]]);
             return;
         }
         $stmt = $pdo->prepare("SELECT * FROM projects WHERE id = ?");
         $stmt->execute([$id]);
         $temp = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$temp) {
-            echo json_encode(["message" => "Project tidak ditemukan", "data"=>null]);
+            http_response_code(400);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "Project tidak ditemukan"]]);
             return;
         }
         $linkData = [];
@@ -436,11 +438,11 @@ function handleProjectUpdate($id): void
         }
         if (empty($updateFields) && !$isUpdateFile) {
             http_response_code(400);
-            echo json_encode(["message" => "No fields to update", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "No fields to update"]]);
             return;
         }
         else if(empty($updateFields) && $isUpdateFile){
-            echo json_encode(["message" => "Update file berhasil", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 200,"message" => "Update file berhasil"]]);
             return;
         }
         $params[] = $id;
@@ -449,13 +451,12 @@ function handleProjectUpdate($id): void
         $name = $temp['project_name'];
         makeLogProject([1, $id, getDateForLog(),getTimeForLog(),$user['name'], "MEMPERBARUI Project: $name", json_encode($linkData)]);
         // Success response
-        echo json_encode([
-            "message" => "Project berhasil diupdate", "data"=>null
-        ]);
+        echo json_encode(["meta"=> ["code"=> 200,"message" => "Project berhasil diupdate"]]);
+
     }
     catch (Exception $e) {
         http_response_code(400);
-        echo json_encode(["message" => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 
@@ -469,7 +470,7 @@ function handleProjectCreate(): void
         // Check if the user has the "admin" role
         if (!isAdmin($user)) {
             http_response_code(401);
-            echo json_encode(["message" => "Access denied: Admin role required", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 401,"message" => "Access denied: Admin role required"]]);
             return;
         }
         // Check if files are uploaded
@@ -480,7 +481,7 @@ function handleProjectCreate(): void
             !isset($_POST['deadline_date'])
         ) {
             http_response_code(400);
-            echo json_encode(["message" => "Data yang dikirimkan tidak lengkap!", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "Data yang dikirimkan tidak lengkap!"]]);
             return;
         }
         $start = getDateFromString($_POST['start_date']);
@@ -500,13 +501,11 @@ function handleProjectCreate(): void
         $name = $_POST['project_name'];
         makeLogProject([1, $lastInsertId, getDateForLog(),getTimeForLog(),$user['name'], "MEMBUAT Project: $name", null]);
         // Success response
-        echo json_encode([
-            "message" => "Project berhasil ditambahkan", "data"=>null
-        ]);
+        echo json_encode(["meta"=> ["code"=> 200,"message" => "Project berhasil ditambahkan"]]);
     }
     catch (Exception $e) {
         http_response_code(400);
-        echo json_encode(["message" => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
     }
 }
 function makeLogProject($logDatas): void
@@ -518,7 +517,7 @@ function makeLogProject($logDatas): void
         $stmt->execute($logDatas);
     }catch (Exception $e){
         http_response_code(400);
-        echo json_encode(['message' => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,"message" => $e->getMessage()]]);
         exit;
     }
 }
@@ -531,27 +530,27 @@ function uploadFromZip($file, $filepath, $filename): void
         $fileExtension = pathinfo($file['name'], PATHINFO_EXTENSION);
         if ($file["error"] !== UPLOAD_ERR_OK) {
             http_response_code(400);
-            echo json_encode(["message" => "Error upload file!", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "Error upload file!"]]);
             exit;
         }
         // Ensure the file is a zip
         if (strtolower($fileExtension) !== 'zip') {
             http_response_code(400);
-            echo json_encode(["message" => "File harus berbentuk .zip", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "File harus berbentuk .zip"]]);
             exit;
 
         }
         $filePathName = $filepath . $filename;
         if (!move_uploaded_file($file['tmp_name'], $filePathName)) {
             http_response_code(400);
-            echo json_encode(["message" => "Gagal to menyimpan file aoi", "data"=>null]);
+            echo json_encode(["meta"=> ["code"=> 400,"message" => "Gagal to menyimpan file aoi"]]);
             exit;
 
         }
     }
     catch (Exception $e){
         http_response_code(400);
-        echo json_encode(['message' => $e->getMessage(), "data"=>null]);
+        echo json_encode(["meta"=> ["code"=> 400,'message' => $e->getMessage()]]);
         exit;
     }
 }
